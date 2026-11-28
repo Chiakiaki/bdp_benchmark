@@ -185,6 +185,12 @@ def main(argv=None) -> int:
         print("dry-run: matrix generated, nothing queued")
         return 0
 
+    # The screens' scheduler may still be finishing its last loop; a second
+    # `queue run --detach` for the same unit would fail and leave the matrix
+    # pending. Stopping it is safe: a running job is unaffected.
+    subprocess.run(["systemctl", "--user", "stop", "machine-mgr-queue"],
+                   check=False, capture_output=True, text=True)
+    time.sleep(3)
     order = ["final12mps_bdp_frenet_trpo_benchmark", "final80kmh_bdp_frenet_trpo_benchmark"]
     order += [n for n in MATRIX if n not in order]
     for name in order:
