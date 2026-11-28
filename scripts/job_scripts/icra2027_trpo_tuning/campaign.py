@@ -167,8 +167,12 @@ def main(argv=None) -> int:
         print("screens did not drain in time", file=sys.stderr)
         return 2
 
-    runs = {p.name.split("_benchmark")[0].removeprefix("tune_"): p
-            for p in BENCH.glob("tune_*_12mps_bdp_trpo_benchmark")}
+    import re
+    runs = {}
+    for path in BENCH.glob("*_tune_*_12mps_bdp_trpo_benchmark"):
+        match = re.search(r"_tune_(.+)_12mps_bdp_trpo_benchmark", path.name)
+        if match:
+            runs[match.group(1)] = path
     screens = {name: screen_metrics(path) for name, path in runs.items()}
     winner, best = choose(screens) if not args.config else (args.config, screen_metrics(runs[args.config]))
     overrides = screen_overrides(winner)
