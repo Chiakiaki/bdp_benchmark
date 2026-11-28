@@ -115,7 +115,12 @@ def choose(screens: dict[str, dict]) -> tuple[str, dict]:
 
 
 def screen_overrides(name: str) -> dict:
-    path = JOBS / "icra2027_trpo_tuning" / f"tune_{name}_12mps_bdp_trpo_benchmark.yaml"
+    for prefix in ("tune_", "stab_"):
+        path = JOBS / "icra2027_trpo_tuning" / f"{prefix}{name}_12mps_bdp_trpo_benchmark.yaml"
+        if path.exists():
+            break
+    else:
+        raise FileNotFoundError(f"no screen yaml for {name}")
     cfg = yaml.safe_load(path.read_text())
     base = yaml.safe_load((JOBS / "benchmark_metadrive_12mps_more_algorithm/"
                            "metadrive_frenet_pid_v3_bdp_frenet_benchmark.yaml").read_text())
