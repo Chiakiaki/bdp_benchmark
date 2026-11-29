@@ -36,15 +36,15 @@ environment:
 algorithm:
   name: TRPO
   num_timesteps: 2000000
-  learning_rate: 5.0e-05
+  learning_rate: 0.0001
   schedule: fixed
-  trpo_timesteps_per_batch: 1000
+  trpo_timesteps_per_batch: 2048
   batch_size: 100
   gamma: 0.99
   gae_lambda: 0.95
-  target_kl: 0.01
-  cg_max_steps: 10
-  cg_damping: 0.01
+  target_kl: 0.02
+  cg_max_steps: 20
+  cg_damping: 0.1
   n_critic_updates: 20
   sub_sampling_factor: 1
   n_envs: 8

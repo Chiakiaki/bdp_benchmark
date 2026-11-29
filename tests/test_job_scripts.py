@@ -12,6 +12,7 @@ METADRIVE_BENCHMARK_JOB_ROOT = JOB_ROOT / "benchmark"
 METADRIVE_12MPS_JOB_ROOT = JOB_ROOT / "benchmark_metadrive_12mps"
 ICRA2027_JOB_ROOT = JOB_ROOT / "icra2027_trpo_vs_ppo_12mps"
 TRPO_TUNING_JOB_ROOT = JOB_ROOT / "icra2027_trpo_tuning"
+TRPO_FINAL_JOB_ROOT = JOB_ROOT / "icra2027_trpo_final"
 
 
 def test_curvature_candidates_opt_in_in_12mps_jobs_and_80kmh_v3_pair():
@@ -19,7 +20,8 @@ def test_curvature_candidates_opt_in_in_12mps_jobs_and_80kmh_v3_pair():
     extra_bundles = (JOB_ROOT / "benchmark_more_algorithm",
                      JOB_ROOT / "benchmark_metadrive_12mps_more_algorithm",
                      ICRA2027_JOB_ROOT,
-                     TRPO_TUNING_JOB_ROOT)
+                     TRPO_TUNING_JOB_ROOT,
+                     TRPO_FINAL_JOB_ROOT)
     for path in JOB_ROOT.rglob("*.yaml"):
         config = yaml.safe_load(path.read_text())
         if config.get("frenet", {}).get("frenet_include_curvature_candidates", False):
@@ -31,7 +33,7 @@ def test_curvature_candidates_opt_in_in_12mps_jobs_and_80kmh_v3_pair():
                 assert config["environment"]["trajectory_execution_mode"] in ("frenet_pid_v3", "frenet_pid_v3_legacy")
             assert config["environment"]["trajectory_execution_mode"] in ("frenet_pid", "frenet_pid_v2", "frenet_pid_v3", "frenet_pid_v3_legacy")
             assert config["frenet"]["frenet_curvature_steering_fraction"] == 0.9
-    assert len(enabled) == 29
+    assert len(enabled) == 34
     for mode in ("frenet_pid", "frenet_pid_v2", "frenet_pid_v3", "frenet_pid_v3_legacy"):
         a = yaml.safe_load((METADRIVE_12MPS_JOB_ROOT / f"metadrive_{mode}_builtin_benchmark.yaml").read_text())
         b = yaml.safe_load((METADRIVE_12MPS_JOB_ROOT / f"metadrive_{mode}_bdp_frenet_benchmark.yaml").read_text())
