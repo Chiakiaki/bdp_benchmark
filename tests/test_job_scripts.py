@@ -33,7 +33,7 @@ def test_curvature_candidates_opt_in_in_12mps_jobs_and_80kmh_v3_pair():
                 assert config["environment"]["trajectory_execution_mode"] in ("frenet_pid_v3", "frenet_pid_v3_legacy")
             assert config["environment"]["trajectory_execution_mode"] in ("frenet_pid", "frenet_pid_v2", "frenet_pid_v3", "frenet_pid_v3_legacy")
             assert config["frenet"]["frenet_curvature_steering_fraction"] == 0.9
-    assert len(enabled) == 34
+    assert len(enabled) == 36
     for mode in ("frenet_pid", "frenet_pid_v2", "frenet_pid_v3", "frenet_pid_v3_legacy"):
         a = yaml.safe_load((METADRIVE_12MPS_JOB_ROOT / f"metadrive_{mode}_builtin_benchmark.yaml").read_text())
         b = yaml.safe_load((METADRIVE_12MPS_JOB_ROOT / f"metadrive_{mode}_bdp_frenet_benchmark.yaml").read_text())

@@ -42,7 +42,7 @@ algorithm:
   batch_size: 100
   gamma: 0.99
   gae_lambda: 0.95
-  target_kl: 0.02
+  target_kl: 0.01
   cg_max_steps: 20
   cg_damping: 0.1
   n_critic_updates: 20

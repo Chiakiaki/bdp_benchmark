@@ -115,7 +115,7 @@ def choose(screens: dict[str, dict]) -> tuple[str, dict]:
 
 
 def screen_overrides(name: str) -> dict:
-    for prefix in ("tune_", "stab_"):
+    for prefix in ("stab_", "tune_"):
         path = JOBS / "icra2027_trpo_tuning" / f"{prefix}{name}_12mps_bdp_trpo_benchmark.yaml"
         if path.exists():
             break
