@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from typing import Any
 
 import gymnasium as gym
@@ -85,6 +87,9 @@ class MetaDriveBenchmarkEnv(gym.Wrapper):
         self.tracker_config = tracker_config
         self.tracking_diagnostics = tracking_diagnostics
         self._latest_candidates: CandidateSet | None = None
+        # Index remap that folds exactly-redundant candidates onto a canonical
+        # representative. Identity unless deduplication is enabled.
+        self._canonical_index: np.ndarray | None = None
         self._visualizer = None
         self._nominal_state = NominalTrajectoryState() if execution_mode in (
             "frenet_pid_v2", "frenet_pid_v3", "frenet_pid_v3_legacy"
@@ -125,8 +130,48 @@ class MetaDriveBenchmarkEnv(gym.Wrapper):
         planning_state = None
         if self._nominal_state is not None:
             planning_state = self._nominal_state.planning_state(self.adapter.ego_state())
-        self._latest_candidates = self.adapter.build_candidate_set(self.execution_mode, planning_state)
+        candidate_set = self.adapter.build_candidate_set(self.execution_mode, planning_state)
+        candidate_set, self._canonical_index = self._deduplicate(candidate_set)
+        self._latest_candidates = candidate_set
         return self._latest_candidates
+
+    def _deduplicate(self, candidate_set: CandidateSet) -> tuple[CandidateSet, np.ndarray | None]:
+        """Fold candidates with identical descriptors onto one representative.
+
+        Redundant candidates are not distinct actions: at low speed every
+        negative longitudinal command clamps to zero and produces the same
+        trajectory, so the nominal K overstates the action set and the
+        Boltzmann normaliser splits probability mass across copies. When
+        enabled, later copies are masked out (so a descriptor-conditioned policy
+        cannot spend probability on them) and any action index still pointing at
+        a copy is redirected to its representative. Disabled by default, in which
+        case this is a no-op and the observation is byte-identical.
+        """
+        config = self.adapter.config
+        if not getattr(config, "deduplicate_candidates", False):
+            return candidate_set, None
+        if self.execution_mode == "native_controller":
+            # The descriptor does not describe the executed action here, so
+            # folding indices would silently rewrite the physics action.
+            raise ValueError("deduplicate_candidates is only valid for Frenet-PID execution modes")
+        features = np.asarray(candidate_set.features, dtype=np.float64)
+        count = features.shape[0]
+        canonical = np.arange(count)
+        keep = np.ones(count, dtype=bool)
+        tolerance = float(config.dedup_tolerance)
+        for i in range(count):
+            if not keep[i]:
+                continue
+            distances = np.linalg.norm(features[i + 1 :] - features[i], axis=1)
+            duplicates = np.flatnonzero(distances <= tolerance) + i + 1
+            for j in duplicates:
+                canonical[j] = i
+            keep[duplicates] = False
+        if keep.all():
+            return candidate_set, canonical
+        mask = np.asarray(candidate_set.mask, dtype=np.float32).copy()
+        mask[~keep] = 0.0
+        return replace(candidate_set, mask=mask), canonical
 
     def get_visual_candidate_set(self) -> CandidateSet:
         return self._latest_candidates or self.build_candidate_set()
@@ -162,6 +207,8 @@ class MetaDriveBenchmarkEnv(gym.Wrapper):
         action_idx = int(action)
         if self.execution_mode in FRENET_PID_MODES:
             candidate_set = self._latest_candidates or self.build_candidate_set()
+            if self._canonical_index is not None:
+                action_idx = int(self._canonical_index[action_idx])
             if action_idx < 0 or action_idx >= candidate_set.trajectories.shape[0]:
                 raise ValueError(f"Invalid candidate action {action_idx}")
             if self._nominal_state is not None:

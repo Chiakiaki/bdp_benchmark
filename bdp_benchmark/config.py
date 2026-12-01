@@ -108,6 +108,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Fraction of min(vehicle, PID) steering-angle limit for the extra curves; must be in (0, 1].",
     )
     parser.add_argument("--pid_lookahead_points", type=int, default=2)
+    parser.add_argument(
+        "--deduplicate_candidates", action=argparse.BooleanOptionalAction, default=False,
+        help=("Remove candidates whose descriptors coincide with an earlier candidate. "
+              "At low speed the most negative longitudinal commands all clamp to zero, "
+              "so several candidates are the same physical action; leaving them in splits "
+              "the Boltzmann probability mass across identical actions. Off by default."),
+    )
+    parser.add_argument("--dedup_tolerance", type=float, default=1e-6,
+                        help="Descriptor L2 distance below which two candidates are treated as identical.")
     parser.add_argument("--pid_controller_mode", choices=("legacy", "adaptive_pursuit"), default="legacy")
     parser.add_argument("--pid_lookahead_time_s", type=float, default=0.5)
     parser.add_argument("--pid_min_lookahead_m", type=float, default=2.0)
@@ -359,6 +368,8 @@ def resolved_config(args: argparse.Namespace) -> dict[str, Any]:
             "frenet_speed_delta_rate_mps2": args.frenet_speed_delta_rate_mps2,
             "frenet_speed_action_scales": list(args.frenet_speed_action_scales),
             "frenet_include_curvature_candidates": args.frenet_include_curvature_candidates,
+            "deduplicate_candidates": args.deduplicate_candidates,
+            "dedup_tolerance": args.dedup_tolerance,
             "frenet_curvature_steering_fraction": args.frenet_curvature_steering_fraction,
         },
         "pid": {

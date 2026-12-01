@@ -30,6 +30,10 @@ class CandidateGenerationConfig:
     speed_command_time_s: float = 1.0
     speed_delta_rate_mps2: float = 8.0
     speed_action_scales: tuple[float, ...] = (-1.0, -0.5, 0.0, 0.5, 1.0)
+    # Remove exactly-redundant candidates (identical descriptors). Off by
+    # default so every existing configuration is bit-for-bit unchanged.
+    deduplicate_candidates: bool = False
+    dedup_tolerance: float = 1e-6
 
     def __post_init__(self) -> None:
         if self.horizon_s <= 0.0:

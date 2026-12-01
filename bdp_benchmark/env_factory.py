@@ -34,6 +34,8 @@ def generation_config_from_args(args) -> CandidateGenerationConfig:
         speed_command_time_s=float(args.frenet_speed_command_time_s),
         speed_delta_rate_mps2=float(args.frenet_speed_delta_rate_mps2),
         speed_action_scales=tuple(args.frenet_speed_action_scales),
+        deduplicate_candidates=bool(getattr(args, "deduplicate_candidates", False)),
+        dedup_tolerance=float(getattr(args, "dedup_tolerance", 1e-6)),
     )
 
 
