@@ -115,6 +115,13 @@ def build_parser() -> argparse.ArgumentParser:
               "so several candidates are the same physical action; leaving them in splits "
               "the Boltzmann probability mass across identical actions. Off by default."),
     )
+    parser.add_argument(
+        "--candidate_descriptor_mode", choices=("trajectory", "one_hot"), default="trajectory",
+        help=("What a candidate looks like to the scorer. 'trajectory' (default) is the sampled "
+              "trajectory feature block. 'one_hot' is a label-only candidate with no trajectory "
+              "information, which turns the scorer into a built-in-style categorical head and "
+              "isolates the BDP plumbing from the descriptor."),
+    )
     parser.add_argument("--dedup_tolerance", type=float, default=1e-6,
                         help="Descriptor L2 distance below which two candidates are treated as identical.")
     parser.add_argument("--pid_controller_mode", choices=("legacy", "adaptive_pursuit"), default="legacy")
@@ -370,6 +377,7 @@ def resolved_config(args: argparse.Namespace) -> dict[str, Any]:
             "frenet_include_curvature_candidates": args.frenet_include_curvature_candidates,
             "deduplicate_candidates": args.deduplicate_candidates,
             "dedup_tolerance": args.dedup_tolerance,
+            "candidate_descriptor_mode": args.candidate_descriptor_mode,
             "frenet_curvature_steering_fraction": args.frenet_curvature_steering_fraction,
         },
         "pid": {

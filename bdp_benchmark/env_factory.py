@@ -36,6 +36,7 @@ def generation_config_from_args(args) -> CandidateGenerationConfig:
         speed_action_scales=tuple(args.frenet_speed_action_scales),
         deduplicate_candidates=bool(getattr(args, "deduplicate_candidates", False)),
         dedup_tolerance=float(getattr(args, "dedup_tolerance", 1e-6)),
+        candidate_descriptor_mode=str(getattr(args, "candidate_descriptor_mode", "trajectory")),
     )
 
 
@@ -121,9 +122,15 @@ def make_single_env(
         if args.candidate_sampler == "one_hot":
             sampler = DiscreteOneHotExternalSampler(raw_env.action_space)
         else:
+            generation_config = generation_config_from_args(args)
+            descriptor_mode = str(getattr(args, "candidate_descriptor_mode", "trajectory"))
+            # A label-only candidate has one slot per action, so its width is the
+            # action count rather than the trajectory feature-block width.
+            feature_dim = (int(raw_env.action_space.n) if descriptor_mode == "one_hot"
+                           else generation_config.feature_dim)
             sampler = FrenetCandidateSampler(
                 raw_env.action_space,
-                feature_dim=generation_config_from_args(args).feature_dim,
+                feature_dim=feature_dim,
             )
         env = GenericDiscreteCandidateEnv(raw_env, sampler=sampler, max_candidates=int(raw_env.action_space.n))
     if monitor_path is not None:

@@ -131,9 +131,28 @@ class MetaDriveBenchmarkEnv(gym.Wrapper):
         if self._nominal_state is not None:
             planning_state = self._nominal_state.planning_state(self.adapter.ego_state())
         candidate_set = self.adapter.build_candidate_set(self.execution_mode, planning_state)
+        candidate_set = self._apply_descriptor_mode(candidate_set)
         candidate_set, self._canonical_index = self._deduplicate(candidate_set)
         self._latest_candidates = candidate_set
         return self._latest_candidates
+
+    def _apply_descriptor_mode(self, candidate_set: CandidateSet) -> CandidateSet:
+        """Optionally replace the trajectory descriptor with the action's one-hot label.
+
+        ``candidate_descriptor_mode="one_hot"`` keeps the candidate count, the mask
+        and the action space, but removes every piece of trajectory information
+        from what the scorer sees. The dot scorer then reduces to a built-in-style
+        categorical head, so training it measures the *plumbing* (wrapper, mask,
+        distribution, optimiser interaction) with the descriptor contribution
+        removed. Default "trajectory" returns the candidate set untouched.
+        """
+        mode = str(getattr(self.adapter.config, "candidate_descriptor_mode", "trajectory"))
+        if mode == "trajectory":
+            return candidate_set
+        if mode != "one_hot":
+            raise ValueError(f"unsupported candidate_descriptor_mode: {mode!r}")
+        count = int(np.asarray(candidate_set.features).shape[0])
+        return replace(candidate_set, features=np.eye(count, dtype=np.float32))
 
     def _deduplicate(self, candidate_set: CandidateSet) -> tuple[CandidateSet, np.ndarray | None]:
         """Fold candidates with identical descriptors onto one representative.

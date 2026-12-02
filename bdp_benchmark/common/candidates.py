@@ -34,6 +34,12 @@ class CandidateGenerationConfig:
     # default so every existing configuration is bit-for-bit unchanged.
     deduplicate_candidates: bool = False
     dedup_tolerance: float = 1e-6
+    # Candidate descriptor representation. "trajectory" (default) is the sampled
+    # trajectory feature block. "one_hot" replaces it with the action's one-hot
+    # label, i.e. a label-only candidate that carries no trajectory information:
+    # the scorer then reduces to a built-in-style categorical head and the
+    # descriptor contribution is removed while the BDP plumbing is kept.
+    candidate_descriptor_mode: str = "trajectory"
 
     def __post_init__(self) -> None:
         if self.horizon_s <= 0.0:
