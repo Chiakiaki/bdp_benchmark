@@ -93,12 +93,13 @@ declare -A REPO_URLS=(
 preflight() {
   log "Preflight"
   local ok=1
-  for tool in git curl; do
+  # gcc builds metadrive's C extension ("noise") when no wheel matches
+  for tool in git curl gcc; do
     if command -v "$tool" >/dev/null; then printf '  ok   %-10s %s\n' "$tool" "$(command -v "$tool")"
     else printf '  MISS %-10s\n' "$tool"; ok=0; fi
   done
   command -v python3 >/dev/null || { printf '  MISS %-10s\n' python3; ok=0; }
-  [ "$ok" = 1 ] || die "missing base tools: sudo apt-get update && sudo apt-get install -y git curl python3"
+  [ "$ok" = 1 ] || die "missing base tools: sudo apt-get update && sudo apt-get install -y git curl python3 build-essential"
 
   local free_kb
   free_kb=$(df -Pk "$PROJECT_ROOT" | awk 'NR==2{print $4}')
