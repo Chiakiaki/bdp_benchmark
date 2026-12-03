@@ -4,7 +4,10 @@
 #
 # Tested on: Ubuntu 24.04, 20 cores/15 GB RAM/RTX 5060 (sm_120) and
 #            16 cores/14 GB RAM/RTX 3070 Ti (sm_86), driver 580.x.
-# No sudo is required: Miniconda and the env live under $HOME.
+# Run this script ON the target host (clone or copy the repo there first). It
+# never provisions SSH, keys or system accounts: by the time it runs, remote
+# access already exists. It only builds the Python/CUDA runtime under $HOME, so
+# no sudo is required either.
 #
 #   ./redeploy.sh                     # full install, idempotent
 #   ./redeploy.sh --verify            # check an existing env, install nothing
@@ -12,6 +15,8 @@
 #   ./redeploy.sh --fetch git         # clone missing sibling repos from GitHub
 #   ./redeploy.sh --force             # re-run the pip layer even if up to date
 #   ./redeploy.sh --refresh-state     # rewrite .redeploy-state.yaml only
+#   ./redeploy.sh --torch-version 2.11.0 --cuda-index https://download.pytorch.org/whl/cu121
+#   ./redeploy.sh --conda-dir "$HOME/miniconda3" --env bdp
 #
 # Layout (project root = parent of this repo; the four dirs stay siblings):
 #   $PROJECT_ROOT/
@@ -58,6 +63,9 @@ while [ $# -gt 0 ]; do
     --fetch) FETCH="${2:-none}"; shift 2 ;;
     --project-root) PROJECT_ROOT="${2:?}"; STATE_FILE="$PROJECT_ROOT/.redeploy-state.yaml"; shift 2 ;;
     --env) ENV_NAME="${2:?}"; ENV_DIR="$CONDA_DIR/envs/$ENV_NAME"; PY="$ENV_DIR/bin/python"; PIP="$ENV_DIR/bin/pip"; shift 2 ;;
+    --conda-dir) CONDA_DIR="${2:?}"; ENV_DIR="$CONDA_DIR/envs/$ENV_NAME"; PY="$ENV_DIR/bin/python"; PIP="$ENV_DIR/bin/pip"; shift 2 ;;
+    --cuda-index) CUDA_INDEX="${2:?}"; shift 2 ;;
+    --torch-version) TORCH_VERSION="${2:?}"; shift 2 ;;
     --repos) REPOS="${2:?}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown argument: $1" >&2; usage >&2; exit 2 ;;
@@ -90,7 +98,7 @@ preflight() {
     else printf '  MISS %-10s\n' "$tool"; ok=0; fi
   done
   command -v python3 >/dev/null || { printf '  MISS %-10s\n' python3; ok=0; }
-  [ "$ok" = 1 ] || die "install git/curl/python3 first (sudo apt install git curl python3)"
+  [ "$ok" = 1 ] || die "missing base tools: sudo apt-get update && sudo apt-get install -y git curl python3"
 
   local free_kb
   free_kb=$(df -Pk "$PROJECT_ROOT" | awk 'NR==2{print $4}')
@@ -280,4 +288,9 @@ cat <<EOF
   source "$CONDA_DIR/etc/profile.d/conda.sh" && conda activate $ENV_NAME
   export PROJECT_ROOT="$PROJECT_ROOT"
   export PYTHONPATH="\$PROJECT_ROOT:\${PYTHONPATH:-}"
+
+Next steps (same repo):
+  ./redeploy.sh --verify        re-check the env, install nothing
+  ./redeploy.sh --test          verify + fast unit-test subset
+  ./redeploy.sh --refresh-state rewrite .redeploy-state.yaml
 EOF
