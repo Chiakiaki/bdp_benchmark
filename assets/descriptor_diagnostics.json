@@ -1,0 +1,26 @@
+{
+ "raw": {
+  "within_state_nn_distance_mean": 0.7062944311235453,
+  "within_state_nn_distance_min": 0.46352515003608147,
+  "descriptor_norm_mean": 4.808849510238782,
+  "effective_rank": 2.3636988110824064,
+  "top5_variance_share": 0.9738538217869265,
+  "zero_variance_directions": 36
+ },
+ "equalize": {
+  "within_state_nn_distance_mean": 0.7086310695183229,
+  "within_state_nn_distance_min": 0.4556251350680074,
+  "descriptor_norm_mean": 4.808849510238782,
+  "effective_rank": 2.3682954755732455,
+  "top5_variance_share": 0.9737607733575462,
+  "zero_variance_directions": 35
+ },
+ "zca": {
+  "within_state_nn_distance_mean": 2.6874522732280908,
+  "within_state_nn_distance_min": 0.9725520646952331,
+  "descriptor_norm_mean": 9.35199058048651,
+  "effective_rank": 13.080937937921496,
+  "top5_variance_share": 0.5429103426566517,
+  "zero_variance_directions": 23
+ }
+}

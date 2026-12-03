@@ -1,0 +1,10 @@
+{
+ "descriptor_width": 105,
+ "candidate_rows": 53175,
+ "episodes": 4,
+ "shrinkage": 0.01,
+ "raw_mean_norm": 4.637886593465778,
+ "raw_min_pairwise_distance": null,
+ "covariance_condition_number": Infinity,
+ "whitened_condition_number": Infinity
+}

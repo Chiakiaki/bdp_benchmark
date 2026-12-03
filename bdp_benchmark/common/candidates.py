@@ -40,6 +40,12 @@ class CandidateGenerationConfig:
     # the scorer then reduces to a built-in-style categorical head and the
     # descriptor contribution is removed while the BDP plumbing is kept.
     candidate_descriptor_mode: str = "trajectory"
+    # Optional reshaping of the trajectory descriptor before scoring. "none"
+    # keeps the raw block; "equalize" removes per-candidate norm variation;
+    # "zca" applies a fitted whitening transform.
+    candidate_descriptor_transform: str = "none"
+    candidate_descriptor_zca_path: str = ""
+    candidate_descriptor_zca_shrinkage: float = 0.01
 
     def __post_init__(self) -> None:
         if self.horizon_s <= 0.0:

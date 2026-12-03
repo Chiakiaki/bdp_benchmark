@@ -116,6 +116,19 @@ def build_parser() -> argparse.ArgumentParser:
               "the Boltzmann probability mass across identical actions. Off by default."),
     )
     parser.add_argument(
+        "--candidate_descriptor_transform", choices=("none", "equalize", "zca"), default="none",
+        help=("Reshape the candidate descriptor before the scorer sees it. 'none' leaves it alone. "
+              "'equalize' rescales each candidate to the per-state mean descriptor norm, so no "
+              "candidate is loud just because its trajectory is long. 'zca' applies a fitted "
+              "whitening transform so every descriptor direction carries the same variance, which "
+              "is what makes descriptors with more information but weak per-direction contrast "
+              "separable. Both are off by default."),
+    )
+    parser.add_argument("--candidate_descriptor_zca_path", default="",
+                        help="npz holding 'mean' and 'whiten' for --candidate_descriptor_transform=zca.")
+    parser.add_argument("--candidate_descriptor_zca_shrinkage", type=float, default=0.01,
+                        help="Relative shrinkage added to the covariance diagonal before inverting.")
+    parser.add_argument(
         "--candidate_descriptor_mode", choices=("trajectory", "one_hot"), default="trajectory",
         help=("What a candidate looks like to the scorer. 'trajectory' (default) is the sampled "
               "trajectory feature block. 'one_hot' is a label-only candidate with no trajectory "
@@ -378,6 +391,9 @@ def resolved_config(args: argparse.Namespace) -> dict[str, Any]:
             "deduplicate_candidates": args.deduplicate_candidates,
             "dedup_tolerance": args.dedup_tolerance,
             "candidate_descriptor_mode": args.candidate_descriptor_mode,
+            "candidate_descriptor_transform": args.candidate_descriptor_transform,
+            "candidate_descriptor_zca_path": args.candidate_descriptor_zca_path,
+            "candidate_descriptor_zca_shrinkage": args.candidate_descriptor_zca_shrinkage,
             "frenet_curvature_steering_fraction": args.frenet_curvature_steering_fraction,
         },
         "pid": {

@@ -90,6 +90,9 @@ class MetaDriveBenchmarkEnv(gym.Wrapper):
         # Index remap that folds exactly-redundant candidates onto a canonical
         # representative. Identity unless deduplication is enabled.
         self._canonical_index: np.ndarray | None = None
+        # Cached whitening transform for the optional ZCA descriptor reshape.
+        self._zca_matrix: np.ndarray | None = None
+        self._zca_mean: np.ndarray | None = None
         self._visualizer = None
         self._nominal_state = NominalTrajectoryState() if execution_mode in (
             "frenet_pid_v2", "frenet_pid_v3", "frenet_pid_v3_legacy"
@@ -132,6 +135,7 @@ class MetaDriveBenchmarkEnv(gym.Wrapper):
             planning_state = self._nominal_state.planning_state(self.adapter.ego_state())
         candidate_set = self.adapter.build_candidate_set(self.execution_mode, planning_state)
         candidate_set = self._apply_descriptor_mode(candidate_set)
+        candidate_set = self._apply_descriptor_transform(candidate_set)
         candidate_set, self._canonical_index = self._deduplicate(candidate_set)
         self._latest_candidates = candidate_set
         return self._latest_candidates
@@ -153,6 +157,59 @@ class MetaDriveBenchmarkEnv(gym.Wrapper):
             raise ValueError(f"unsupported candidate_descriptor_mode: {mode!r}")
         count = int(np.asarray(candidate_set.features).shape[0])
         return replace(candidate_set, features=np.eye(count, dtype=np.float32))
+
+    def _apply_descriptor_transform(self, candidate_set: CandidateSet) -> CandidateSet:
+        """Reshape the descriptor so weak per-direction contrast becomes usable.
+
+        The raw block packs waypoints at a fixed spacing, so its norm and its
+        variance per direction depend on the geometry and on the descriptor
+        width. Two opt-in transforms address that:
+
+        * ``equalize`` rescales each candidate to the per-state mean descriptor
+          norm. Every candidate then carries the same magnitude, so a long or
+          fast trajectory cannot dominate the score merely by being long.
+        * ``zca`` applies ``W (phi - mean)`` with ``W = (Sigma + eps I)^(-1/2)``
+          fitted on a probe rollout. Every direction then has unit variance,
+          which is the change that can make a descriptor rich in information but
+          poor in per-direction contrast separable at all.
+
+        ``none`` (default) returns the set untouched. Transforms are skipped for
+        the label-only descriptor, where they carry no meaning.
+        """
+        config = self.adapter.config
+        transform = str(getattr(config, "candidate_descriptor_transform", "none"))
+        if transform == "none":
+            return candidate_set
+        if str(getattr(config, "candidate_descriptor_mode", "trajectory")) != "trajectory":
+            raise ValueError(
+                "candidate_descriptor_transform requires candidate_descriptor_mode='trajectory'"
+            )
+        features = np.asarray(candidate_set.features, dtype=np.float64)
+        if transform == "equalize":
+            norms = np.linalg.norm(features, axis=1, keepdims=True)
+            target = float(np.mean(norms))
+            safe = np.where(norms > 0.0, norms, 1.0)
+            scaled = features * (target / safe)
+            # A candidate whose descriptor is identically zero has no direction
+            # to preserve, so it is left at zero rather than blown up.
+            scaled[norms[:, 0] <= 0.0] = 0.0
+            return replace(candidate_set, features=scaled.astype(np.float32))
+        if transform != "zca":
+            raise ValueError(f"unsupported candidate_descriptor_transform: {transform!r}")
+        path = str(getattr(config, "candidate_descriptor_zca_path", ""))
+        if not path:
+            raise ValueError("candidate_descriptor_transform='zca' requires candidate_descriptor_zca_path")
+        if getattr(self, "_zca_matrix", None) is None:
+            with np.load(path) as data:
+                self._zca_mean = np.asarray(data["mean"], dtype=np.float64)
+                self._zca_matrix = np.asarray(data["whiten"], dtype=np.float64)
+            if self._zca_matrix.shape[:2] != (features.shape[1], features.shape[1]):
+                raise ValueError(
+                    f"zca transform was fitted for descriptor width {self._zca_matrix.shape[0]}, "
+                    f"but the env produces width {features.shape[1]}"
+                )
+        whitened = (features - self._zca_mean) @ self._zca_matrix.T
+        return replace(candidate_set, features=whitened.astype(np.float32))
 
     def _deduplicate(self, candidate_set: CandidateSet) -> tuple[CandidateSet, np.ndarray | None]:
         """Fold candidates with identical descriptors onto one representative.

@@ -37,6 +37,9 @@ def generation_config_from_args(args) -> CandidateGenerationConfig:
         deduplicate_candidates=bool(getattr(args, "deduplicate_candidates", False)),
         dedup_tolerance=float(getattr(args, "dedup_tolerance", 1e-6)),
         candidate_descriptor_mode=str(getattr(args, "candidate_descriptor_mode", "trajectory")),
+        candidate_descriptor_transform=str(getattr(args, "candidate_descriptor_transform", "none")),
+        candidate_descriptor_zca_path=str(getattr(args, "candidate_descriptor_zca_path", "")),
+        candidate_descriptor_zca_shrinkage=float(getattr(args, "candidate_descriptor_zca_shrinkage", 0.01)),
     )
 
 
