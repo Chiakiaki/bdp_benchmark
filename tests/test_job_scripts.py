@@ -11,7 +11,7 @@ JOB_ROOT = Path(__file__).resolve().parents[1] / "scripts" / "job_scripts"
 METADRIVE_BENCHMARK_JOB_ROOT = JOB_ROOT / "benchmark"
 METADRIVE_12MPS_JOB_ROOT = JOB_ROOT / "benchmark_metadrive_12mps"
 ICRA2027_JOB_ROOT = JOB_ROOT / "icra2027_trpo_vs_ppo_12mps"
-CURVATURE_ENABLED_TOTAL = 54
+CURVATURE_ENABLED_TOTAL = 103
 TRPO_TUNING_JOB_ROOT = JOB_ROOT / "icra2027_trpo_tuning"
 TRPO_FINAL_JOB_ROOT = JOB_ROOT / "icra2027_trpo_final"
 
@@ -32,7 +32,15 @@ def test_curvature_candidates_opt_in_in_12mps_jobs_and_80kmh_v3_pair():
                      JOB_ROOT / "icra2027_gx_mech",
                      JOB_ROOT / "icra2027_gx_mech2",
                      JOB_ROOT / "icra2027_gx_mech4",
-                     JOB_ROOT / "icra2027_gx_mech5")
+                     JOB_ROOT / "icra2027_gx_mech5",
+                     JOB_ROOT / "icra2027_gx_attn",
+                     JOB_ROOT / "icra2027_gx_capacity",
+                     JOB_ROOT / "icra2027_gx_encoder",
+                     JOB_ROOT / "icra2027_gx_ladder4",
+                     JOB_ROOT / "icra2027_gx_norm",
+                     JOB_ROOT / "icra2027_gx_trpo_base",
+                     JOB_ROOT / "icra2027_gx_trpo_damp",
+                     JOB_ROOT / "icra2027_gx_trpo_enc")
     for path in JOB_ROOT.rglob("*.yaml"):
         config = yaml.safe_load(path.read_text())
         if config.get("frenet", {}).get("frenet_include_curvature_candidates", False):
